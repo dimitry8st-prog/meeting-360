@@ -94,6 +94,8 @@ def validate_media_size(file_size: Optional[int], max_file_size_mb: int) -> None
     if file_size is None:
         return
     limit_bytes = max_file_size_mb * 1024 * 1024
+    if file_size <= 0:
+        raise MediaValidationError("Файл пуст или имеет некорректный размер.")
     if file_size > limit_bytes:
         raise MediaValidationError(
             f"Размер файла превышает лимит {max_file_size_mb} МБ. "

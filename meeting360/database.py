@@ -67,7 +67,7 @@ def init_database_with_retry(database_url: str) -> None:
                 "Postgres is not ready yet (attempt %s/%s): %s",
                 attempt,
                 DB_CONNECTION_RETRIES,
-                error,
+                type(error).__name__,
             )
             time.sleep(DB_CONNECTION_RETRY_DELAY_SECONDS)
 
