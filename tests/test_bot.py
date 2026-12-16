@@ -99,7 +99,9 @@ class TelegramProgressTests(unittest.IsolatedAsyncioTestCase):
             edit_text=AsyncMock(side_effect=TelegramError("temporary failure"))
         )
 
-        await _update_progress(progress_message, "Обрабатываю...")
+        with self.assertLogs(level="WARNING") as logs:
+            await _update_progress(progress_message, "Обрабатываю...")
+        self.assertNotIn("temporary failure", str(logs.output))
 
         progress_message.edit_text.assert_awaited_once_with("Обрабатываю...")
 
@@ -171,6 +173,10 @@ class TranscriptTests(unittest.TestCase):
 
 
 class ValidationTests(unittest.TestCase):
+    def test_empty_file(self):
+        with self.assertRaises(MediaValidationError):
+            validate_media_size(0, 20)
+
     def test_file_size_limit(self):
         validate_media_size(20 * 1024 * 1024, 20)
         with self.assertRaises(MediaValidationError):

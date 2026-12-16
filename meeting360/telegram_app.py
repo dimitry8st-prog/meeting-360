@@ -30,14 +30,14 @@ async def _update_progress(progress_message, text: str) -> None:
     try:
         await progress_message.edit_text(text)
     except TelegramError as error:
-        logging.warning("Could not update progress message: %s", error)
+        logging.warning("Could not update progress message: %s", type(error).__name__)
 
 
 async def _delete_progress(progress_message) -> None:
     try:
         await progress_message.delete()
     except TelegramError as error:
-        logging.warning("Could not delete progress message: %s", error)
+        logging.warning("Could not delete progress message: %s", type(error).__name__)
 
 
 async def start_handler(update: Update, _: ContextTypes.DEFAULT_TYPE) -> None:
@@ -93,7 +93,7 @@ async def _save_result(
             error_message,
         )
     except Exception as db_error:
-        logging.exception("Failed to save audit status '%s': %s", status, db_error)
+        logging.error("Failed to save audit status '%s': %s", status, type(db_error).__name__)
 
 
 async def handle_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -119,7 +119,7 @@ async def handle_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     try:
         validate_media_size(file_data.file_size, settings.max_file_size_mb)
         with tempfile.TemporaryDirectory(prefix="meeting360_") as tmp_dir:
-            source_path = Path(tmp_dir) / file_data.filename
+            source_path = Path(tmp_dir) / ("input" + Path(file_data.filename).suffix)
             audio_path = Path(tmp_dir) / "speech.mp3"
 
             await _update_progress(progress_message, "Скачиваю файл из Telegram...")
@@ -131,6 +131,7 @@ async def handle_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
                 progress_message, "Извлекаю и подготавливаю звуковую дорожку..."
             )
             await asyncio.to_thread(convert_to_speech_mp3, source_path, audio_path)
+            validate_media_size(audio_path.stat().st_size, settings.max_file_size_mb)
 
             await _update_progress(
                 progress_message, "Разделяю говорящих и создаю транскрипцию..."
@@ -181,7 +182,7 @@ async def handle_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     except MediaValidationError as error:
         await _update_progress(progress_message, str(error))
     except MediaConversionError as error:
-        logging.warning("Media conversion failed for %s: %s", file_data.file_unique_id, error)
+        logging.warning("Media conversion failed for %s: %s", file_data.file_unique_id, type(error).__name__)
         await _save_result(
             settings,
             message,
@@ -191,7 +192,7 @@ async def handle_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
             speaker_count,
             duration_ms,
             "failed",
-            str(error),
+            type(error).__name__,
         )
         await _update_progress(
             progress_message,
@@ -199,7 +200,7 @@ async def handle_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
             "звуковую дорожку и не повреждена.",
         )
     except Exception as error:
-        logging.exception("Failed to process media file: %s", error)
+        logging.error("Failed to process media file: %s", type(error).__name__)
         await _save_result(
             settings,
             message,
@@ -209,7 +210,7 @@ async def handle_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
             speaker_count,
             duration_ms,
             "failed",
-            str(error),
+            type(error).__name__,
         )
         await _update_progress(
             progress_message,
